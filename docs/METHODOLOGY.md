@@ -1,0 +1,47 @@
+# How Last Call was made
+
+## Idea
+
+Fans at an event have about a minute. The game tests one skill, reading movement and predicting where it ends, without needing any esports knowledge.
+
+## Fairness rule
+
+The lights only go out after every runner has passed its last turn. A player who waits has always seen enough to be right. A player who calls early is choosing the risk. The first rounds show more of the final stretch.
+
+## Who did what
+
+The first version of the code, the artwork code, the automatic tests and the English text were written with Claude, an AI assistant, from the entrant's direction. The entrant played each version, decided what was wrong with it, and chose what to change.
+
+The entrant wrote or changed these himself in WebStorm:
+
+- The message for tapping a cat's stall
+- The hint shown while the animals run ("Heads up!")
+
+## JetBrains tools
+
+The project was opened and edited in WebStorm. Junie, the JetBrains coding agent, was used in two steps on 25 December 2026.
+
+1. **Review, with no edits allowed.** Junie read `index.html`, `style.css` and `game.js`, then listed six bugs and three ideas for helping first-time players. Each bug was checked against the code, and all six were real.
+2. **A chosen set of changes.** Four bugs were fixed and one idea was added. Two reports were left alone on purpose: a short delay that stops accidental taps, and a storage failure that is very unlikely.
+
+| Junie found | What changed |
+| --- | --- |
+| "Streak" showed the multiplier | The label is now "Bonus" |
+| The Busy Night card did nothing in a Rush Hour round | The extra raccoon now appears |
+| The 60-second clock ran slow on a slow computer | Long frames are split into short steps |
+| The Slow Motion card overstated its effect | The card text is now correct |
+| New players did not know when to tap | A hint appears in the first three rounds |
+
+Junie could not run the code, so its changes were checked with the automatic tests, which passed 14 out of 14 on the entrant's computer.
+
+## Testing
+
+`autotest/` opens the game in a real browser at desktop and phone sizes. It checks scoring, misses, the keyboard, every stall, cards, saved scores and the second screen, and plays 25 fast nights. It can run by itself whenever a file changes and send the result to Telegram.
+
+## Playtesting
+
+Playtesting was done by the entrant. No outside players have tested it yet. His notes led to these changes:
+
+- The game ended in the middle of a round without warning. Now the current round becomes a double-points last call.
+- By the second game it felt flat, because players only watched and waited. Early calls, cards, special rounds, ranks and jobs were added, so there is always a decision and a next goal.
+- It was unclear when tapping was allowed. The instructions and the hint now say so.

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Call</title>
+<meta name="claude:search" content="Last Call is a 60 second reaction and memory arcade game set in a night market. Watch raccoons run through the alleys, the power cuts out, then tap the stalls they will reach and leave the cats alone. Illustrated top-down night scene with a local high score table; also a booth game, party game or tracking game.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main><section>
+<header><h1>Last Call</h1><button id="snd" type="button" aria-pressed="true">Sound on</button></header>
+<div class="hud"><div>Score<b id="sc">0</b></div><div>Bonus<b id="st">x1</b></div><div>Time<b id="tm">60</b></div></div>
+<div id="bar"><i></i></div>
+<div class="line"><span id="goal">Play for Bronze</span><span id="held"></span></div>
+<div class="board"><canvas id="cv" tabindex="0" aria-label="Night market board with eight numbered stalls. Press keys 1 to 8 to pick a stall."></canvas>
+<div class="over" id="intro"><h2>Stop the snack thieves</h2><p>Tap the stall a raccoon is running to. Call it early for big points, or wait and risk the blackout.</p><button id="go" type="button">Play</button></div>
+<div class="over" id="pick" hidden><h2>Pick one</h2><div id="hand"></div></div>
+<div class="over" id="end" hidden><h2 id="msg">Time is up</h2><div class="big" id="fs">0</div><p id="gap"></p><p id="det"></p>
+<button id="again" type="button">Play again</button>
+<form id="nf"><label for="ini">Initials</label><input id="ini" maxlength="3" autocomplete="off" spellcheck="false"><button type="submit">Save</button></form></div></div>
+</section>
+<aside><div><h2>How to play</h2><ol id="how"><li>Raccoons are thieves. Cats are customers.</li><li>You can tap at any time. The earlier the call, the more it pays.</li><li>The lights go out after the last turn. If you waited, use your memory.</li><li>Eight in a row gives you night vision.</li><li>Three times a night you pick a card.</li><li>No lives. A miss resets your streak.</li><li>Keyboard: 1 to 8.</li></ol></div>
+<div><h2>Market jobs</h2><ol id="jobs"></ol></div>
+<div><h2>Today's best</h2><ol id="top"></ol><p><a href="scores.html" target="_blank" rel="noopener">Open the score screen</a></p></div></aside></main>
+<script src="game.js"></script></body></html>
