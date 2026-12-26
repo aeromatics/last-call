@@ -4,9 +4,9 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COL=['#ff5d47','#ffd25a','#43d3b4','#f58ac0','#6fb7ff','#ff9a3d','#b7e35f','#c79bff'];
 const RJ=.2,RD=.415,GAME=60;
 const ang=j=>-Math.PI/2+j*TAU/4, P=(a,r)=>[.5+Math.cos(a)*r,.5+Math.sin(a)*r];
-const dA=d=>-Math.PI/2+(d-.5)*TAU/8, D=[...Array(8)].map((_,d)=>P(dA(d),RD));   // stalls 0,1 belong to junction 0, and so on
+const dA=d=>-Math.PI/2+(d-.5)*TAU/8, B=[...Array(8)].map((_,d)=>P(dA(d),RD)),D=B.map(p=>[...p]);   // B: home places, stalls 0,1 belong to junction 0, and so on. D: where the stalls stand right now
 const rnd=n=>Math.floor(Math.random()*n), shuf=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
-let S=0,g=null,units=[],phase='idle',pt=0,last=0,watch=2.4,ans=2.6,picks=[],pops=[],bits=[],need=0,idle=0,spd=.3,special='',shake=0,lastSp='';
+let S=0,g=null,units=[],phase='idle',pt=0,last=0,watch=2.4,ans=2.6,picks=[],pops=[],bits=[],need=0,idle=0,spd=.3,special='',shake=0,bag=[],swapAt=0,moves=null,bait=-1,forced='';
 const solo=(()=>{try{return JSON.parse(localStorage.getItem('last-call-solo'))||{}}catch{return{}}})();solo.done??=[];solo.best??=0;
 const keep=()=>{try{localStorage.setItem('last-call-solo',JSON.stringify(solo))}catch{}};
 
@@ -32,22 +32,39 @@ const JOBS=[ // text, test on the finished night, card it unlocks
   ['Make 12 early calls in one night',r=>r.early>=12],
   ['Reach a streak of 25',r=>r.best>=25],
   ['Finish with Gold',r=>r.score>=RANKS[2][1]],
-  ['Finish with Legend',r=>r.score>=RANKS[3][1]]];
-const SP={gold:'Gold raccoon! x3',fake:'One is in disguise!',flicker:'Loose wire!',crowd:'Rush hour!'};
+  ['Finish with Legend',r=>r.score>=RANKS[3][1]],
+  ['See through 3 tricks in one night',r=>r.trick>=3],
+  ['See through 6 tricks in one night',r=>r.trick>=6]];
+const SP={gold:'Gold raccoon! x3',fake:'One is in disguise!',flicker:'Loose wire!',crowd:'Rush hour!',swap:'Watch for a swap!',turn:'One turns back!',move:'Stalls on the move!'};
+const TRICKS=['fake','swap','turn','move'];
 const has=k=>g?g.cards.filter(x=>x===k).length:0, fever=()=>!!g&&g.fever>0;
 
 /* paths */
 function route(d,h,far){const e=d>>1,dir=Math.random()<.5?1:-1,s=e-dir*h,p=[[.5,.5]];
-  for(let k=0;k<=h*12;k++)p.push(P(ang(s)+dir*k/12*TAU/4,RJ));p.push(D[d]);
-  const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+  for(let k=0;k<=h*12;k++)p.push(P(ang(s)+dir*k/12*TAU/4,RJ));p.push(B[d]);return walk(p,far)}
+/* a feint: run most of the way to stall x, then turn round and head for d */
+function feint(x,d,far){const e=x>>1,f=d>>1,J=P(ang(e),RJ),h=((f-e+6)%4)-2,p=[[.5,.5],J,[J[0]+(B[x][0]-J[0])*.6,J[1]+(B[x][1]-J[1])*.6],J];
+  for(let k=1;k<=Math.abs(h)*12;k++)p.push(P(ang(e)+Math.sign(h)*k/12*TAU/4,RJ));p.push(B[d]);return walk(p,far)}
+function walk(p,far){const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
   const n=L.length;return{p,L,len:L[n-1],cut:L[n-2]+(L[n-1]-L[n-2])*far}}
 function at(u,s){s=Math.max(0,Math.min(u.len,s));let i=1;while(i<u.L.length-1&&u.L[i]<s)i++;const f=(s-u.L[i-1])/(u.L[i]-u.L[i-1]||1),a=u.p[i-1],b=u.p[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,b[0]-a[0]]}
 function round(){const l=g?g.lv:3;special='';
-  if(g){g.n++;const final=!g.t;if(has('rush')&&g.n%2===0)special='gold';else if(g.n>2&&g.n%3===0){do special=shuf(Object.keys(SP))[0];while(special===lastSp);lastSp=special}
+  if(g){g.n++;const final=!g.t;if(has('rush')&&g.n%2===0)special='gold';else if(g.n>2&&(g.n%3===0||g.n>8&&g.n%2===0)){ // every special once before any comes back; the first one is an easy one
+      if(!bag.length)bag=shuf(Object.keys(SP));if(g.n===3){const i=bag.findIndex(k=>k==='gold'||k==='fake'||k==='swap');bag.push(...bag.splice(i,1))}special=bag.pop()}if(forced){special=forced;forced=''}
     if(special)pops.push({x:.5,y:.3,t:SP[special],col:'#ffd25a',a:-.3})}
-  let r=l<2?1:l<5?2:l<12?3:4,k=l<1?0:l<5?1:2;r=Math.min(4,r+has('greed'));if(special==='crowd'){r=1+has('greed');k=5}if(special==='fake')k=Math.max(1,k);if(r+k>7)k=7-r;
-  units=shuf([...Array(8).keys()]).slice(0,r+k).map((d,i)=>({d,bad:i<r,kind:i>=r?'cat':i===0&&(special==='gold'||special==='fake')?special:'thief',...route(d,l<2?rnd(2):rnd(3),l<2?.66:l<5?.54:.42)}));need=r;picks=[];
-  watch=Math.max(1.5,2.5-l*.08)*1.2**has('slow')*.8**has('dark');ans=Math.max(1.7,3-l*.09);spd=Math.max(...units.map(u=>u.cut))/watch;units.forEach(u=>u.t0=watch-u.cut/spd);set('watch')}
+  let r=l<2?1:l<5?2:l<12?3:4,k=l<1?0:l<5?1:2;r=Math.min(4,r+has('greed'));if(special==='crowd'){r=1+has('greed');k=5}if(special==='fake'||special==='swap')k=Math.max(1,k);if(special==='swap'||special==='turn'||special==='move')r=Math.min(3,r);if(r+k>7)k=7-r;
+  units=shuf([...Array(8).keys()]).slice(0,r+k).map((d,i)=>({d,bad:i<r,kind:i>=r?'cat':i===0&&(special==='gold'||special==='fake')?special:'thief',...route(d,l<2?rnd(2):rnd(3),l<2?.66:l<5?.54:.42)}));need=r;picks=[];D.forEach((p,d)=>{p[0]=B[d][0];p[1]=B[d][1]});moves=null;bait=-1;const far=l<2?.66:l<5?.54:.42;
+  if(special==='turn'){const free=shuf([...Array(8).keys()].filter(d=>!units.some(u=>u.d===d)));bait=free[0];Object.assign(units[0],feint(bait,units[0].d,far))}
+  if(special==='swap'){const a=units[0],b=units[r];for(const u of[a,b])Object.assign(u,route(u.d,1+rnd(2),far));a.with=b;b.with=a;[a.kind,b.kind]=[b.kind,a.kind];[a.bad,b.bad]=[b.bad,a.bad]}
+  watch=Math.max(1.5,2.5-l*.08)*(special==='swap'||special==='turn'?1.25:1)*1.2**has('slow')*.8**has('dark');ans=Math.max(1.7,3-l*.09);spd=Math.max(...units.map(u=>u.cut))/watch;units.forEach(u=>u.t0=watch-u.cut/spd);
+  if(special==='swap'){const s=Math.max(units[0].t0,units[r].t0,0);swapAt=s+(watch-s)*.42}
+  if(special==='move'){ans+=.9;const o=shuf([...Array(8).keys()]),n=l<8?2:3;moves=[];for(let i=0;i<n;i++)moves.push([o[2*i],o[2*i+1]],[o[2*i+1],o[2*i]])}set('watch')}
+/* the stalls change places just after the lights go out */
+const SLIDE=.75;
+function slide(dt){if(!moves||phase!=='dark'&&!moves.t)return;moves.t=(moves.t||0)+dt;const f=Math.min(1,Math.max(0,(moves.t-.12)/SLIDE)),e=f*f*(3-2*f);
+  for(const[a,b]of moves){const k=Math.sin(e*Math.PI)*(a<b?.07:-.07),dx=B[b][0]-B[a][0],dy=B[b][1]-B[a][1],n=Math.hypot(dx,dy);D[a][0]=B[a][0]+dx*e-dy/n*k;D[a][1]=B[a][1]+dy*e+dx/n*k}}
+/* where a runner is; after a move it stays beside its own stall */
+const spot=(u,s)=>{const[x,y,dx]=at(u,s);return phase==='watch'?[x,y,dx]:[x+D[u.d][0]-B[u.d][0],y+D[u.d][1]-B[u.d][1],dx]};
 function set(p){if(p==='show')units.forEach(u=>u.s0=Math.max(0,phase==='watch'?(pt-u.t0)*spd:u.cut));phase=p;pt=0}
 
 /* sound: the tune stops dead when the power goes, and a heartbeat takes over */
@@ -59,7 +76,7 @@ function music(dt){if((tick-=dt)>0||phase==='cards')return;const m=mult();if(pha
 
 /* game */
 function start(){try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
-  g={score:0,streak:0,best:0,caught:0,early:0,gold:0,fake:0,lv:0,n:0,t:GAME,cards:[],ci:0,shield:0,fever:0};pops=[];bits=[];$('intro').hidden=$('end').hidden=$('pick').hidden=true;$('held').textContent='';cv.focus({preventScroll:true});beep(330,.25,'triangle',.08,660);round();hud()}
+  g={score:0,streak:0,best:0,caught:0,early:0,gold:0,fake:0,trick:0,lv:0,n:0,t:GAME,cards:[],ci:0,shield:0,fever:0};bag=[];pops=[];bits=[];$('intro').hidden=$('end').hidden=$('pick').hidden=true;$('held').textContent='';cv.focus({preventScroll:true});beep(330,.25,'triangle',.08,660);round();hud()}
 const mult=()=>g?Math.min(5,1+Math.floor(g.streak/3)):1;
 function pick(d){if(!g||picks.some(p=>p.d===d))return;const wasDark=phase==='dark';if(!wasDark&&!(phase==='watch'&&pt>.4))return;
   const u=units.find(u=>u.d===d),ok=!!u&&u.bad;picks.push({d,ok});
@@ -67,8 +84,8 @@ function pick(d){if(!g||picks.some(p=>p.d===d))return;const wasDark=phase==='dar
     g.score+=v;g.streak++;g.caught++;if(!wasDark)g.early++;if(u.kind==='gold')g.gold++;if(u.kind==='fake')g.fake++;g.best=Math.max(g.best,g.streak);
     pop(d,(wasDark?'':'Early! ')+'+'+v,wasDark?'#ffd25a':'#7ff0d4');burst(d,COL[d]);beep(520+60*Math.min(9,g.streak),.13,'triangle',.09,900+60*Math.min(9,g.streak));
     if(g.streak%8===0){g.fever=8;pops.push({x:.5,y:.62,t:'Night vision! x2',col:'#7ff0d4',a:-.4});beep(300,.6,'sawtooth',.05,1200)}
-    if(picks.filter(p=>p.ok).length===need){g.lv++;if(has('clock'))g.t=g.t?Math.min(GAME,g.t+has('clock')):0;set('show')}}
-  else miss(u?'Ah Ah Wrong Tail! haha':'Empty!',d);hud()}
+    if(picks.filter(p=>p.ok).length===need){g.lv++;if(TRICKS.includes(special))g.trick++;if(has('clock'))g.t=g.t?Math.min(GAME,g.t+has('clock')):0;set('show')}}
+  else miss(u?'Ah Ah Wrong Tail! haha':d===bait?'It turned back! haha':'Empty!',d);hud()}
 function miss(t,d){if(g.shield>0){g.shield--;t='Second chance used'}else{g.streak=0;g.fever=0;g.lv=Math.max(0,g.lv-1)}if(!calm)shake=.35;d===undefined?pops.push({x:.5,y:.3,t,col:'#ff8d7c',a:0}):pop(d,t,'#ff8d7c');beep(180,.3,'sawtooth',.06,70);set('show')}
 function pop(d,t,col){pops.push({x:D[d][0],y:D[d][1]-.07,t,col,a:0})}
 function burst(d,col){if(!calm)for(let i=0;i<16;i++){const a=Math.random()*TAU,v=.1+Math.random()*.25;bits.push({x:D[d][0],y:D[d][1],vx:Math.cos(a)*v,vy:Math.sin(a)*v-.1,a:0,col:i%3?col:'#fff3dc'})}}
@@ -98,7 +115,7 @@ function table(){const L=load(),o=$('top');o.textContent='';if(!L.length)o.textC
 function txt(t,x,y,z,f,line){c.save();c.translate(x,y);c.scale(.001,.001);c.font=`${z*1000}px "Lilita One",Impact,sans-serif`;c.textAlign='center';c.textBaseline='middle';if(line){c.lineWidth=12;c.lineJoin='round';c.strokeStyle='#180b20';c.strokeText(t,0,0)}c.fillStyle=f;c.fillText(t,0,0);c.restore()}
 const rr=(x,y,w,h,r,f)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill()};
 const ci=(x,y,r,f)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=f;c.fill()};
-function paths(w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();for(let j=0;j<4;j++){c.moveTo(.5,.5);c.lineTo(...P(ang(j),RJ));for(const d of[2*j,2*j+1]){c.moveTo(...P(ang(j),RJ));c.lineTo(...D[d])}}c.moveTo(.5+RJ,.5);c.arc(.5,.5,RJ,0,TAU);c.stroke()}
+function paths(w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();for(let j=0;j<4;j++){c.moveTo(.5,.5);c.lineTo(...P(ang(j),RJ));for(const d of[2*j,2*j+1]){c.moveTo(...P(ang(j),RJ));c.lineTo(...B[d])}}c.moveTo(.5+RJ,.5);c.arc(.5,.5,RJ,0,TAU);c.stroke()}
 const ROOF=[[.5,.055],[.5,.945],[.055,.5],[.945,.5],[.415,.415],[.585,.415],[.415,.585],[.585,.585]];
 function ground(dark){c.fillStyle='#3a1c47';c.fillRect(0,0,1,1);
   for(let i=0;i<70;i++){const x=(i*.618)%1,y=(i*.377+.1)%1;ci(x,y,.004+.004*(i%3),i%2?'#4a2659':'#31163d')}
@@ -131,28 +148,30 @@ function animal(x,y,kind,flip,t){const bad=kind!=='cat',cat=kind==='cat'||kind==
 function darkness(){if(!g)return 0;if(wire())return .9;if(phase==='dark')return Math.min(1,.5+pt/.16);if(phase==='show')return Math.max(0,1-pt/.22);const left=watch-pt;return phase==='watch'&&!calm&&left<.34&&left>.2?.4:0}
 const wire=()=>phase==='watch'&&special==='flicker'&&pt>watch*.4&&pt<watch*.4+.38;
 /* a torch beam from the market centre to each stall you pick */
-function beam(p){const a=dA(p.d),[x,y]=D[p.d],f=c.createRadialGradient(.5,.5,.05,.5,.5,.5),k=p.ok?'255,226,140':'255,93,71';f.addColorStop(0,`rgba(${k},.75)`);f.addColorStop(1,`rgba(${k},.28)`);
+function beam(p){const[x,y]=D[p.d],a=Math.atan2(y-.5,x-.5),f=c.createRadialGradient(.5,.5,.05,.5,.5,.5),k=p.ok?'255,226,140':'255,93,71';f.addColorStop(0,`rgba(${k},.75)`);f.addColorStop(1,`rgba(${k},.28)`);
   c.fillStyle=f;c.beginPath();c.moveTo(.5+Math.cos(a+1.57)*.03,.5+Math.sin(a+1.57)*.03);c.lineTo(x+Math.cos(a+1.57)*.1,y+Math.sin(a+1.57)*.1);c.lineTo(x-Math.cos(a+1.57)*.1,y-Math.sin(a+1.57)*.1);c.lineTo(.5-Math.cos(a+1.57)*.03,.5-Math.sin(a+1.57)*.03);c.fill();
   if(p.ok&&phase==='dark')animal(.5+Math.cos(a)*(RD-.11),.5+Math.sin(a)*(RD-.11),(units.find(u=>u.d===p.d)||{}).kind||'thief',Math.cos(a)<0,0)}
 function draw(t){c.setTransform(S,0,0,S,0,0);c.save();if(shake>0)c.translate(Math.sin(t*90)*.012*shake,Math.cos(t*77)*.012*shake);const dk=darkness();ground(dk);
   if(fever()){c.fillStyle='rgba(67,211,180,.16)';c.fillRect(0,0,1,1)}
   if(g&&phase==='dark')picks.forEach(beam);for(let d=0;d<8;d++)stall(d,phase==='dark'?dk:0);
   if(phase==='dark'&&has('bell'))for(const u of units)if(!u.bad){const[x,y]=D[u.d];ci(x+.055,y-.05,.02,'#fff3dc');ci(x+.055,y-.046,.008,'#c4631b');for(const q of[-.01,0,.01])ci(x+.055+q,y-.058,.0042,'#c4631b')}
-  if((phase==='watch'||phase==='show')&&!wire())for(const u of units){const s=phase==='watch'?(pt-u.t0)*spd:u.s0+(u.len-u.s0-.05)*Math.min(1,pt/.45);if(s<0)continue;const[x,y,dx]=at(u,s);animal(x,y,u.kind,dx<0,t+u.d);
+  if((phase==='watch'||phase==='show')&&!wire())for(const u of units){const s=phase==='watch'?(pt-u.t0)*spd:u.s0+(u.len-u.s0-.05)*Math.min(1,pt/.45);if(s<0)continue;let[x,y,dx]=spot(u,s),kind=u.kind;
+    if(u.with&&phase==='watch'){const f=(pt-swapAt)/.42;if(f<0)kind=u.with.kind;else if(f<1){const[X,Y]=at(u.with,(pt-u.with.t0)*spd);dx=x-X;x=X+(x-X)*f;y=Y+(y-Y)*f-Math.sin(f*Math.PI)*.09}}
+    animal(x,y,kind,dx<0,t+u.d);
     if(phase==='show'&&pt>.35&&u.bad){const ok=picks.some(p=>p.ok&&p.d===u.d);c.lineWidth=.009;c.strokeStyle=ok?'#43d3b4':'#ff5d47';c.beginPath();c.arc(x,y,.048,0,TAU);c.stroke()}}
-  if(phase==='dark'&&g&&(fever()||has('owl')&&pt<.7))for(const u of units){const[x,y,dx]=at(u,u.cut);c.globalAlpha=1;c.beginPath();c.arc(x,y,.036,0,TAU);c.fillStyle=u.bad?'rgba(127,240,212,.55)':'rgba(255,157,60,.35)';c.fill();animal(x,y,u.kind,dx<0,0)}
-  if(phase==='dark'&&g){const n=need-picks.length;txt(`Tap ${n}`,.5,.465,.056,'#ffd25a',true);txt(g.n<3?'Where was it going?':n>1?'thieves':'thief',.5,.515,.036,'#ffd25a',true);rr(.42,.545,.16,.013,.006,'#4a2659');rr(.42,.545,.16*Math.max(0,1-pt/ans),.013,.006,'#ffd25a')}
+  if(phase==='dark'&&g&&(fever()||has('owl')&&pt<.7))for(const u of units){const[x,y,dx]=spot(u,u.cut);c.globalAlpha=1;c.beginPath();c.arc(x,y,.036,0,TAU);c.fillStyle=u.bad?'rgba(127,240,212,.55)':'rgba(255,157,60,.35)';c.fill();animal(x,y,u.kind,dx<0,0)}
+  if(phase==='dark'&&g){const n=need-picks.length;txt(`Tap ${n}`,.5,.465,.056,'#ffd25a',true);txt(moves?'Follow the stall!':g.n<3?'Where was it going?':n>1?'thieves':'thief',.5,.515,.036,'#ffd25a',true);rr(.42,.545,.16,.013,.006,'#4a2659');rr(.42,.545,.16*Math.max(0,1-pt/ans),.013,.006,'#ffd25a')}
   if(g&&g.n<=3&&(phase==='watch'||phase==='dark'))txt(phase==='watch'?'Heads up!':'Remember and tap',.5,.34,.032,'#ffd25a',true);
   for(const b of bits){c.globalAlpha=1-b.a;ci(b.x,b.y,.008*(1-b.a*.5),b.col)}c.globalAlpha=1;
   for(const p of pops){c.globalAlpha=Math.max(0,Math.min(1,1-p.a));c.font='46px "Lilita One",Impact,sans-serif';const m=Math.min(.49,c.measureText(p.t).width/2000+.02),x=Math.max(m,Math.min(1-m,p.x)),y=Math.max(.04,p.y-Math.max(0,p.a)*.04);txt(p.t,x,y,.046,p.col,true);c.globalAlpha=1}c.restore()}
-function step(dt){pt+=dt;shake=Math.max(0,shake-dt);pops=pops.filter(p=>(p.a+=dt*1.1)<1);bits=bits.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=.5*dt;return(b.a+=dt*1.8)<1});
+function step(dt){const was=pt;pt+=dt;slide(dt);if(g&&special==='swap'&&phase==='watch'&&was<swapAt&&pt>=swapAt){beep(500,.3,'triangle',.08,1100);pops.push({x:.5,y:.3,t:'Swap!',col:'#7ff0d4',a:.2})}shake=Math.max(0,shake-dt);pops=pops.filter(p=>(p.a+=dt*1.1)<1);bits=bits.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=.5*dt;return(b.a+=dt*1.8)<1});
   if(g){music(dt);
     if(phase==='cards'){if(pt>15)take(0);return} // the clock waits while you choose
     if(g.fever>0&&(g.fever-=dt)<=0){g.fever=0;hud()}
     // the clock never cuts a round short: at zero the current round becomes the last call, worth double
     if(g.t>0){const a=Math.ceil(g.t);g.t=Math.max(0,g.t-dt);if(Math.ceil(g.t)!==a){hud();if(g.t>0&&g.t<5)beep(700,.06)}
       if(!g.t&&phase!=='show'){pops.push({x:.5,y:.3,t:'Last call! x2',col:'#ffd25a',a:-.5});beep(880,.35,'triangle',.09,440)}}
-    if(phase==='watch'&&pt>=watch){set('dark');tick=.1;beep(420,.45,'sawtooth',.06,40);beep(60,.3,'square',.05,30)}
+    if(phase==='watch'&&pt>=watch){set('dark');tick=.1;if(moves)beep(160,.7,'triangle',.09,320);beep(420,.45,'sawtooth',.06,40);beep(60,.3,'square',.05,30)}
     else if(phase==='dark'&&pt>=ans){miss('Too slow!');hud()}
     else if(phase==='show'&&pt>=.8){if(!g.t)return finish();g.ci<3&&g.t<=45-15*g.ci?deal():round()}}
   else{ // quiet demo behind the title card
@@ -167,6 +186,6 @@ $('snd').onclick=e=>{on=!on;e.target.textContent=on?'Sound on':'Sound off';e.tar
 $('nf').onsubmit=e=>{e.preventDefault();const n=($('ini').value.trim().toUpperCase()||'YOU').slice(0,3),L=load();L.push({n,s:+$('end').dataset.s,d:day(),t:Date.now()});L.sort((a,b)=>b.s-a.s);save(L.slice(0,8));$('nf').hidden=true;$('ini').value='';table();$('again').focus({preventScroll:true})};
 addEventListener('storage',table);
 document.addEventListener('visibilitychange',()=>{last=performance.now()});
-window.lastCall={peek:()=>({phase,pt,g:g&&{...g},need,watch,special,kinds:units.map(u=>u.kind),bad:units.filter(u=>u.bad).map(u=>u.d),all:units.map(u=>u.d),picks:[...picks]}),skip:s=>{if(g)g.t=s},end:()=>{if(g)finish()},step,pick,take,start};
+window.lastCall={peek:()=>({phase,pt,g:g&&{...g},need,watch,special,swapAt,moves,where:D.map(p=>[...p]),kinds:units.map(u=>u.kind),bad:units.filter(u=>u.bad).map(u=>u.d),all:units.map(u=>u.d),picks:[...picks]}),skip:s=>{if(g)g.t=s},trick:k=>{if(g){g.n=2;g.lv=Math.max(4,g.lv);bag=[];forced=k;round()}},end:()=>{if(g)finish()},step,pick,take,start};
 table();jobs();requestAnimationFrame(frame);
 }

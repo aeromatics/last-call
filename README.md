@@ -4,7 +4,7 @@ A fast prediction game for an event booth, set in a night market. One night last
 
 Raccoons run through the alleys towards eight food stalls. Tap the stall you think each one will reach. Call it early for up to three times the points, or wait for certainty and risk the blackout, when you must rely on memory. Leave the cats alone.
 
-Three times a night the clock stops and you pick one of three cards, so no two nights play the same. Special rounds, night vision after eight in a row, ranks and ten market jobs give a solo player something to chase.
+Three times a night the clock stops and you pick one of three cards, so no two nights play the same. From the third round the raccoons also cheat: two runners swap places, one turns back at the last moment, one dresses as a cat, or the stalls change places in the dark. Night vision after eight in a row, ranks and twelve market jobs give a solo player something to chase.
 
 ## Run it
 
