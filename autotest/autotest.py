@@ -144,9 +144,12 @@ class Page:
             time.sleep(.03)
         raise Fail(f'waited {secs} seconds, but the game never reached "{phase}"')
     def tap(self, d):
-        b = self.pg.locator('#cv').bounding_box()
-        a = -math.pi / 2 + (d - .5) * math.pi / 4
-        self.pg.mouse.click(b['x'] + b['width'] * (.5 + .415 * math.cos(a)), b['y'] + b['height'] * (.5 + .415 * math.sin(a)))
+        s = self.state()
+        while s.get('moves') and s['phase'] == 'dark' and s['pt'] < 1:
+            time.sleep(.03)
+            s = self.state()
+        b, (x, y) = self.pg.locator('#cv').bounding_box(), s['where'][d]
+        self.pg.mouse.click(b['x'] + b['width'] * x, b['y'] + b['height'] * y)
     def start(self):
         self.pg.click('#go')
         need(self.state()['g'], 'pressed Play, but the game did not start')
