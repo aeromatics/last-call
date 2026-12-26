@@ -8,6 +8,8 @@ Fans at an event have about a minute. The game tests one skill, reading movement
 
 The lights only go out after every runner has passed its last turn. A player who waits has always seen enough to be right. A player who calls early is choosing the risk. The first rounds show more of the final stretch.
 
+The tricks follow the same rule. Each one is announced when the round starts. A swap always ends more than half a second before the lights go out, and stalls that move in the dark stay lit, so they can be followed.
+
 ## Who did what
 
 The first version of the code, the artwork code, the automatic tests and the English text were written with Claude, an AI assistant, from the entrant's direction. The entrant played each version, decided what was wrong with it, and chose what to change.
@@ -32,7 +34,7 @@ The project was opened and edited in WebStorm. Junie, the JetBrains coding agent
 | The Slow Motion card overstated its effect | The card text is now correct |
 | New players did not know when to tap | A hint appears in the first three rounds |
 
-Junie could not run the code, so its changes were checked with the automatic tests, which passed 14 out of 14 on the entrant's computer.
+Junie could not run the code, so its changes were checked with the automatic tests, which passed 14 out of 14 on the entrant's computer. The tricks were added later, on 26 December 2026.
 
 ## Testing
 
@@ -44,4 +46,5 @@ Playtesting was done by the entrant. No outside players have tested it yet. His 
 
 - The game ended in the middle of a round without warning. Now the current round becomes a double-points last call.
 - By the second game it felt flat, because players only watched and waited. Early calls, cards, special rounds, ranks and jobs were added, so there is always a decision and a next goal.
+- He would play a few nights but not many, because every round asked for the same thing. Three tricks were added: runners that swap places, a raccoon that turns back, and stalls that move after the blackout. Every special round now appears once before any repeats.
 - It was unclear when tapping was allowed. The instructions and the hint now say so.
