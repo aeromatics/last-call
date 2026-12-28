@@ -55,17 +55,24 @@ function round(){const l=g?g.lv:3;special='';
   let r=l<2?1:l<5?2:l<12?3:4,k=l<1?0:l<5?1:2;r=Math.min(4,r+has('greed'));if(special==='crowd'){r=1+has('greed');k=5}if(special==='fake'||special==='swap')k=Math.max(1,k);if(special==='swap'||special==='turn'||special==='move')r=Math.min(3,r);if(r+k>7)k=7-r;
   units=shuf([...Array(8).keys()]).slice(0,r+k).map((d,i)=>({d,bad:i<r,kind:i>=r?'cat':i===0&&(special==='gold'||special==='fake')?special:'thief',...route(d,l<2?rnd(2):rnd(3),l<2?.66:l<5?.54:.42)}));need=r;picks=[];D.forEach((p,d)=>{p[0]=B[d][0];p[1]=B[d][1]});moves=null;bait=-1;const far=l<2?.66:l<5?.54:.42;
   if(special==='turn'){const free=shuf([...Array(8).keys()].filter(d=>!units.some(u=>u.d===d)));bait=free[0];Object.assign(units[0],feint(bait,units[0].d,far))}
-  if(special==='swap'){const a=units[0],b=units[r];for(const u of[a,b])Object.assign(u,route(u.d,1+rnd(2),far));a.with=b;b.with=a;[a.kind,b.kind]=[b.kind,a.kind];[a.bad,b.bad]=[b.bad,a.bad]}
-  watch=Math.max(1.5,2.5-l*.08)*(special==='swap'||special==='turn'?1.25:1)*1.2**has('slow')*.8**has('dark');ans=Math.max(1.7,3-l*.09);spd=Math.max(...units.map(u=>u.cut))/watch;units.forEach(u=>u.t0=watch-u.cut/spd);
-  if(special==='swap'){const s=Math.max(units[0].t0,units[r].t0,0);swapAt=s+(watch-s)*.42}
-  if(special==='move'){ans+=.9;const o=shuf([...Array(8).keys()]),n=l<8?2:3;moves=[];for(let i=0;i<n;i++)moves.push([o[2*i],o[2*i+1]],[o[2*i+1],o[2*i]])}set('watch')}
+  if(special==='swap'){const a=units[0],b=units[r],h=1+rnd(2);for(const u of[a,b])Object.assign(u,route(u.d,h,far));a.with=b;b.with=a;[a.kind,b.kind]=[b.kind,a.kind];[a.bad,b.bad]=[b.bad,a.bad]}
+  const maxCut=Math.max(...units.map(u=>u.cut)),minTail=Math.min(...units.map(u=>u.cut-u.L[u.L.length-2])),baseWatch=Math.max(1.5,2.5-l*.08)*(special==='swap'||special==='turn'?1.25:1)*1.2**has('slow')*.8**has('dark');
+  watch=Math.max(baseWatch,.2*maxCut/minTail);if(special==='swap')watch=Math.max(watch,1.27*maxCut/Math.min(units[0].cut,units[r].cut));ans=Math.max(1.7,3-l*.09);spd=maxCut/watch;units.forEach(u=>u.t0=watch-u.cut/spd);
+  if(special==='swap'){const s=Math.max(units[0].t0,units[r].t0,0);swapAt=Math.max(s+.3,Math.min(s+(watch-s)*.42,watch-.97))}
+  if(special==='move'){ans+=.9;const n=l<8?2:3;let pairs;do{const o=shuf([...Array(8).keys()]);pairs=[];for(let i=0;i<n;i++)pairs.push([o[2*i],o[2*i+1]])}while(!validMoves(pairs));moves=pairs.flatMap(([a,b])=>[[a,b],[b,a]])}set('watch')}
 /* the stalls change places just after the lights go out */
 const SLIDE=.75;
+function slidePoint(a,b,e){const k=Math.sin(e*Math.PI)*.07,dx=B[b][0]-B[a][0],dy=B[b][1]-B[a][1],n=Math.hypot(dx,dy);return[B[a][0]+dx*e-dy/n*k,B[a][1]+dy*e+dx/n*k]}
+function validMoves(pairs){const paths=new Map();for(const[a,b]of pairs){paths.set(a,[a,b]);paths.set(b,[b,a])}
+  for(let i=0;i<=64;i++){const e=i/64,pos=B.map((p,d)=>paths.has(d)?slidePoint(...paths.get(d),e):p);
+    for(const[x,y]of pos)if(x<.0761||x>.9239||y<.0636||y>.9364)return false;
+    for(let a=0;a<8;a++)for(let b=a+1;b<8;b++)if(Math.hypot(pos[a][0]-pos[b][0],pos[a][1]-pos[b][1])<.122)return false}
+  return true}
 function slide(dt){if(!moves||phase!=='dark'&&!moves.t)return;moves.t=(moves.t||0)+dt;const f=Math.min(1,Math.max(0,(moves.t-.12)/SLIDE)),e=f*f*(3-2*f);
-  for(const[a,b]of moves){const k=Math.sin(e*Math.PI)*(a<b?.07:-.07),dx=B[b][0]-B[a][0],dy=B[b][1]-B[a][1],n=Math.hypot(dx,dy);D[a][0]=B[a][0]+dx*e-dy/n*k;D[a][1]=B[a][1]+dy*e+dx/n*k}}
+  for(const[a,b]of moves)[D[a][0],D[a][1]]=slidePoint(a,b,e)}
 /* where a runner is; after a move it stays beside its own stall */
 const spot=(u,s)=>{const[x,y,dx]=at(u,s);return phase==='watch'?[x,y,dx]:[x+D[u.d][0]-B[u.d][0],y+D[u.d][1]-B[u.d][1],dx]};
-function set(p){if(p==='show')units.forEach(u=>u.s0=Math.max(0,phase==='watch'?(pt-u.t0)*spd:u.cut));phase=p;pt=0}
+function set(p){if(p==='show')units.forEach(u=>{const path=u.seenPath||(u.with&&phase==='watch'&&pt<swapAt?u.with:u);u.revealPath=path;u.s0=Math.max(0,phase==='watch'?(pt-path.t0)*spd:path.cut);const q=u.seenX===undefined?at(path,u.s0):[u.seenX,u.seenY];u.showX=q[0];u.showY=q[1];u.showKind=u.seenKind??(path===u.with?u.with.kind:u.kind)});phase=p;pt=0}
 
 /* sound: the tune stops dead when the power goes, and a heartbeat takes over */
 let ac=null,on=true,tick=0,beat=0;
@@ -155,13 +162,14 @@ function draw(t){c.setTransform(S,0,0,S,0,0);c.save();if(shake>0)c.translate(Mat
   if(fever()){c.fillStyle='rgba(67,211,180,.16)';c.fillRect(0,0,1,1)}
   if(g&&phase==='dark')picks.forEach(beam);for(let d=0;d<8;d++)stall(d,phase==='dark'?dk:0);
   if(phase==='dark'&&has('bell'))for(const u of units)if(!u.bad){const[x,y]=D[u.d];ci(x+.055,y-.05,.02,'#fff3dc');ci(x+.055,y-.046,.008,'#c4631b');for(const q of[-.01,0,.01])ci(x+.055+q,y-.058,.0042,'#c4631b')}
-  if((phase==='watch'||phase==='show')&&!wire())for(const u of units){const s=phase==='watch'?(pt-u.t0)*spd:u.s0+(u.len-u.s0-.05)*Math.min(1,pt/.45);if(s<0)continue;let[x,y,dx]=spot(u,s),kind=u.kind;
-    if(u.with&&phase==='watch'){const f=(pt-swapAt)/.42;if(f<0)kind=u.with.kind;else if(f<1){const[X,Y]=at(u.with,(pt-u.with.t0)*spd);dx=x-X;x=X+(x-X)*f;y=Y+(y-Y)*f-Math.sin(f*Math.PI)*.09}}
-    animal(x,y,kind,dx<0,t+u.d);
-    if(phase==='show'&&pt>.35&&u.bad){const ok=picks.some(p=>p.ok&&p.d===u.d);c.lineWidth=.009;c.strokeStyle=ok?'#43d3b4':'#ff5d47';c.beginPath();c.arc(x,y,.048,0,TAU);c.stroke()}}
-  if(phase==='dark'&&g&&(fever()||has('owl')&&pt<.7))for(const u of units){const[x,y,dx]=spot(u,u.cut);c.globalAlpha=1;c.beginPath();c.arc(x,y,.036,0,TAU);c.fillStyle=u.bad?'rgba(127,240,212,.55)':'rgba(255,157,60,.35)';c.fill();animal(x,y,u.kind,dx<0,0)}
-  if(phase==='dark'&&g){const n=need-picks.length;txt(`Tap ${n}`,.5,.465,.056,'#ffd25a',true);txt(moves?'Follow the stall!':g.n<3?'Where was it going?':n>1?'thieves':'thief',.5,.515,.036,'#ffd25a',true);rr(.42,.545,.16,.013,.006,'#4a2659');rr(.42,.545,.16*Math.max(0,1-pt/ans),.013,.006,'#ffd25a')}
-  if(g&&g.n<=3&&(phase==='watch'||phase==='dark'))txt(phase==='watch'?'Heads up!':'Remember and tap',.5,.34,.032,'#ffd25a',true);
+  if((phase==='watch'||phase==='show')&&!wire())for(const u of units){const path=phase==='show'?(u.revealPath||u):u,s=phase==='watch'?(pt-u.t0)*spd:u.s0+(path.len-u.s0-.05)*Math.min(1,pt/.45);if(s<0)continue;let[x,y,dx]=spot(path,s),kind=phase==='show'?(u.showKind??u.kind):u.kind,target=u;
+    if(u.with&&phase==='watch'){const f=(pt-swapAt)/.42;if(f<0){kind=u.with.kind;target=u.with}else if(f<1){const[X,Y]=at(u.with,(pt-u.with.t0)*spd);dx=x-X;x=X+(x-X)*f;y=Y+(y-Y)*f-Math.sin(f*Math.PI)*.09}}
+    if(phase==='show'&&pt<.45){const f=pt/.45;x=u.showX+(x-u.showX)*f;y=u.showY+(y-u.showY)*f}
+    if(phase==='watch'){u.seenPath=target;u.seenKind=kind}u.seenX=x;u.seenY=y;animal(x,y,kind,dx<0,t+u.d);
+    if(phase==='show'&&pt>.35&&path.bad){const ok=picks.some(p=>p.ok&&p.d===path.d);c.lineWidth=.009;c.strokeStyle=ok?'#43d3b4':'#ff5d47';c.beginPath();c.arc(x,y,.048,0,TAU);c.stroke()}}
+  if(phase==='dark'&&g&&(fever()||has('owl')&&pt<.7))for(const u of units){const[x,y,dx]=spot(u,u.cut);u.seenX=x;u.seenY=y;c.globalAlpha=1;c.beginPath();c.arc(x,y,.036,0,TAU);c.fillStyle=u.bad?'rgba(127,240,212,.55)':'rgba(255,157,60,.35)';c.fill();animal(x,y,u.kind,dx<0,0)}
+  if(phase==='dark'&&g&&!(moves&&moves.t>=.12&&moves.t<.12+SLIDE)){const n=need-picks.length;txt(`Tap ${n}`,.5,.465,.056,'#ffd25a',true);txt(moves?'Follow the stall!':g.n<3?'Where was it going?':n>1?'thieves':'thief',.5,.515,.036,'#ffd25a',true);rr(.42,.545,.16,.013,.006,'#4a2659');rr(.42,.545,.16*Math.max(0,1-pt/ans),.013,.006,'#ffd25a')}
+  if(g&&g.n<=3&&(phase==='watch'||phase==='dark'&&!(moves&&moves.t>=.12&&moves.t<.12+SLIDE)))txt(phase==='watch'?'Heads up!':'Remember and tap',.5,.34,.032,'#ffd25a',true);
   for(const b of bits){c.globalAlpha=1-b.a;ci(b.x,b.y,.008*(1-b.a*.5),b.col)}c.globalAlpha=1;
   for(const p of pops){c.globalAlpha=Math.max(0,Math.min(1,1-p.a));c.font='46px "Lilita One",Impact,sans-serif';const m=Math.min(.49,c.measureText(p.t).width/2000+.02),x=Math.max(m,Math.min(1-m,p.x)),y=Math.max(.04,p.y-Math.max(0,p.a)*.04);txt(p.t,x,y,.046,p.col,true);c.globalAlpha=1}c.restore()}
 function step(dt){const was=pt;pt+=dt;slide(dt);if(g&&special==='swap'&&phase==='watch'&&was<swapAt&&pt>=swapAt){beep(500,.3,'triangle',.08,1100);pops.push({x:.5,y:.3,t:'Swap!',col:'#7ff0d4',a:.2})}shake=Math.max(0,shake-dt);pops=pops.filter(p=>(p.a+=dt*1.1)<1);bits=bits.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=.5*dt;return(b.a+=dt*1.8)<1});
@@ -171,13 +179,13 @@ function step(dt){const was=pt;pt+=dt;slide(dt);if(g&&special==='swap'&&phase===
     // the clock never cuts a round short: at zero the current round becomes the last call, worth double
     if(g.t>0){const a=Math.ceil(g.t);g.t=Math.max(0,g.t-dt);if(Math.ceil(g.t)!==a){hud();if(g.t>0&&g.t<5)beep(700,.06)}
       if(!g.t&&phase!=='show'){pops.push({x:.5,y:.3,t:'Last call! x2',col:'#ffd25a',a:-.5});beep(880,.35,'triangle',.09,440)}}
-    if(phase==='watch'&&pt>=watch){set('dark');tick=.1;if(moves)beep(160,.7,'triangle',.09,320);beep(420,.45,'sawtooth',.06,40);beep(60,.3,'square',.05,30)}
+    if(phase==='watch'&&pt>watch){set('dark');tick=.1;if(moves)beep(160,.7,'triangle',.09,320);beep(420,.45,'sawtooth',.06,40);beep(60,.3,'square',.05,30)}
     else if(phase==='dark'&&pt>=ans){miss('Too slow!');hud()}
     else if(phase==='show'&&pt>=.8){if(!g.t)return finish();g.ci<3&&g.t<=45-15*g.ci?deal():round()}}
   else{ // quiet demo behind the title card
     if(phase==='idle')round();else if(phase==='watch'&&pt>=watch)set('show');else if(phase==='show'&&pt>1.2)round();
     if(!$('end').hidden&&document.activeElement!==$('ini')&&(idle+=dt)>25){$('end').hidden=true;$('intro').hidden=false;table()}}}
-function frame(n){let dt=Math.min(.25,Math.max(0,(n-last)/1000||0));last=n;while(dt>0){const s=Math.min(.05,dt);step(s);dt-=s}draw(n/1000);requestAnimationFrame(frame)}
+function frame(n){let dt=Math.min(.25,Math.max(0,(n-last)/1000||0));last=n;while(dt>0){if(phase==='watch'&&pt<watch&&pt+dt>=watch){const s=watch-pt;step(s);dt-=s;draw(n/1000);continue}const s=Math.min(.05,dt);step(s);dt-=s}draw(n/1000);requestAnimationFrame(frame)}
 const ro=new ResizeObserver(()=>{S=Math.max(1,Math.round(cv.clientWidth*Math.min(3,devicePixelRatio||1)));cv.width=cv.height=S});ro.observe(cv);
 cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;let m=-1,q=.12;D.forEach((p,i)=>{const h=Math.hypot(p[0]-x,p[1]-y);if(h<q){q=h;m=i}});if(m>=0)pick(m)});
 addEventListener('keydown',e=>{if(e.target===$('ini'))return;if(e.key>='1'&&e.key<='8')phase==='cards'?take(e.key-1):pick(e.key-1)});

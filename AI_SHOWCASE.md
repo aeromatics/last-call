@@ -2,7 +2,7 @@
 
 Last Call is a one-minute booth game by KimiGod. Play it at https://aeromatics.github.io/last-call/
 
-This page covers one evening of work with Junie, the JetBrains coding agent, inside WebStorm on 25 December 2026. It also says what was done outside JetBrains tools.
+This page covers two sessions with Junie, the JetBrains coding agent, inside WebStorm on 25 and 28 December 2026. It also says what was done outside JetBrains tools.
 
 ## The starting point
 
@@ -56,9 +56,44 @@ Extra checks on the same changes:
 
 I changed the new hint to my own words in WebStorm, "Heads up!", and ran the tests again. They passed 14 out of 14.
 
+## Second session: is the new code fair?
+
+Three tricks were added on 26 December, after Junie's first review: runners that swap places, a raccoon that turns back, and stalls that move in the dark. On 28 December I asked two other AI assistants to criticise the game. They found two fairness bugs in the tricks. I left the code as it was, told Junie nothing about their findings, and asked for its own review. The prompt named the five functions, asked whether each trick was fair to a player who waits, and allowed no edits.
+
+Junie answered "No" and listed five bugs. Each one was checked before anything changed.
+
+| Junie's report | Check | Already found by the other assistants? |
+| --- | --- | --- |
+| A swap can end 0.30 s before the lights go out, or 0.04 s with two Short Fuse cards | Measured in the game, close to the same numbers | Yes |
+| The last turn can be visible for only 0.10 s | Measured in the game, 0.10 s | No |
+| Two stalls that change places cover each other halfway | Measured in the game | Yes |
+| Other stalls can also overlap, and the text in the middle hides them | Measured, and seen on screen | No |
+| A wrong tap before a swap ends makes the runners jump | Confirmed in the code | No |
+
+The project's own notes promised that a swap always ends more than half a second before the lights go out. Junie compared the code with that promise and showed it was false.
+
+The second prompt gave a limit for each fix, such as 0.55 seconds after a swap and 0.12 board widths between stalls, and listed what had to stay the same. Junie changed `game.js` and said which cases it could not measure.
+
+![Junie's summary of its changes, the tests it ran and the cases it could not measure](docs/img/junie-second-session.png)
+
+Junie also said it had not measured every level and card, the closest distance between stalls, or a slow screen. Those were measured next, by running the real game code thousands of times in a browser:
+
+| Check | Before | Junie's version |
+| --- | --- | --- |
+| Time left after a swap, worst case with two Short Fuse cards | about 0.05 s | 0.55 s |
+| Last turn visible, worst case | 0.10 s | 0.20 s |
+| Closest two stalls get while moving (a stall is 0.15 wide) | 0, fully covered | 0.14 |
+| Last lit moment is drawn at 4 frames per second | not guaranteed | always |
+| Automatic tests | 14 of 14 | 14 of 14 |
+
+The old tests passed both times, so they had never covered fairness.
+
+The measurements also showed three small things to adjust, and these were changed with Claude, not Junie: a swap now waits longer when there is time, choosing the moving stalls takes under 5 ms instead of up to 60, and the reveal no longer jumps for a player with the Owl Eyes card.
+
 ## What I learned
 
 - A review with no edits allowed was the most useful prompt. It showed what the agent understood before it touched anything.
 - A second agent found mistakes that the first one had missed in its own work.
 - Asking for the function name and the steps to reproduce made each claim easy to check.
 - An agent that says what it could not test is easier to trust. The tests cover that gap.
+- Written promises in the project notes gave the agent something exact to test the code against.
