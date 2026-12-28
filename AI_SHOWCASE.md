@@ -4,6 +4,8 @@ Last Call is a one-minute booth game by KimiGod. Play it at https://aeromatics.g
 
 This page covers two sessions with Junie, the JetBrains coding agent, inside WebStorm on 25 and 28 December 2026. It also says what was done outside JetBrains tools.
 
+The WebStorm project folder (`.idea`) and the `.aiignore` file are in this repository as supporting evidence. `workspace.xml` keeps the times of the three work periods in WebStorm, on 25 and 28 December.
+
 ## The starting point
 
 The first playable version was written with Claude, an AI assistant, from my direction. I played each version and sent back what was wrong. The second version was dull by the second game, so I asked for a new core. That brought early calls, cards and special rounds.
