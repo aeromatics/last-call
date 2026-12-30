@@ -152,6 +152,8 @@ class Page:
         self.pg.mouse.click(b['x'] + b['width'] * x, b['y'] + b['height'] * y)
     def start(self):
         self.pg.click('#go')
+        if self.pg.locator('#skip').is_visible():
+            self.pg.click('#skip')
         need(self.state()['g'], 'pressed Play, but the game did not start')
     def finish(self):
         self.pg.evaluate('lastCall.end()')
