@@ -42,7 +42,9 @@ Junie could not run the code, so its changes were checked with the automatic tes
 
 ## Playtesting
 
-Playtesting was done by the entrant. No outside players have tested it yet. His notes led to these changes:
+Most playtesting was done by the entrant. On 30 December 2026 a few of his friends tried the game on their own phones. Two said they did not know how to play, and one of them had not read the rules. The three practice runs and the Chinese version were added that day with Claude because of this. No friend has reported back on the new version yet.
+
+The entrant's own notes led to these changes:
 
 - The game ended in the middle of a round without warning. Now the current round becomes a double-points last call.
 - By the second game it felt flat, because players only watched and waited. Early calls, cards, special rounds, ranks and jobs were added, to give the player a choice each round and a goal for the next game.
