@@ -6,18 +6,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
 <main><section>
-<header><h1>Last Call</h1><button id="snd" type="button" aria-pressed="true">Sound on</button></header>
-<div class="hud"><div>Score<b id="sc">0</b></div><div>Bonus<b id="st">x1</b></div><div>Time<b id="tm">60</b></div></div>
+<header><h1 data-t="Last Call">Last Call</h1><div class="tools"><button id="lang" type="button">中文</button><button id="snd" type="button" aria-pressed="true" data-t="Sound on">Sound on</button></div></header>
+<div class="hud"><div><span data-t="Score">Score</span><b id="sc">0</b></div><div><span data-t="Bonus">Bonus</span><b id="st">x1</b></div><div><span data-t="Time">Time</span><b id="tm">60</b></div></div>
 <div id="bar"><i></i></div>
-<div class="line"><span id="goal">Play for Bronze</span><span id="held"></span></div>
+<div class="line"><span id="goal" data-t="Play for Bronze">Play for Bronze</span><span id="held"></span></div>
+<div id="tip" hidden><div><small id="tip0"></small><strong id="tip1"></strong><span id="tip2"></span></div><button id="skip" type="button" data-t="Skip">Skip</button></div>
 <div class="board"><canvas id="cv" tabindex="0" aria-label="Night market board with eight numbered stalls. Press keys 1 to 8 to pick a stall."></canvas>
-<div class="over" id="intro"><h2>Stop the snack thieves</h2><p>Tap the stall a raccoon is running to. Call it early for big points, or wait and risk the blackout.</p><button id="go" type="button">Play</button></div>
-<div class="over" id="pick" hidden><h2>Pick one</h2><div id="hand"></div></div>
-<div class="over" id="end" hidden><h2 id="msg">Time is up</h2><div class="big" id="fs">0</div><p id="gap"></p><p id="det"></p>
-<button id="again" type="button">Play again</button>
-<form id="nf"><label for="ini">Initials</label><input id="ini" maxlength="3" autocomplete="off" spellcheck="false"><button type="submit">Save</button></form></div></div>
+<div class="over" id="intro"><h2 data-t="Stop the snack thieves">Stop the snack thieves</h2><p data-t="Tap the stall a raccoon is running to. Call it early for big points, or wait and risk the blackout.">Tap the stall a raccoon is running to. Call it early for big points, or wait and risk the blackout.</p><button id="go" type="button" data-t="Play">Play</button><button id="howto" type="button" hidden data-t="How to play">How to play</button></div>
+<div class="over" id="pick" hidden><h2 data-t="Pick one">Pick one</h2><div id="hand"></div></div>
+<div class="over" id="end" hidden><h2 id="msg" data-t="Time is up">Time is up</h2><div class="big" id="fs">0</div><p id="gap"></p><p id="det"></p>
+<button id="again" type="button" data-t="Play again">Play again</button>
+<form id="nf"><label for="ini" data-t="Initials">Initials</label><input id="ini" maxlength="3" autocomplete="off" spellcheck="false"><button type="submit" data-t="Save">Save</button></form></div></div>
 </section>
-<aside><div><h2>How to play</h2><ol id="how"><li>Raccoons are thieves. Cats are customers.</li><li>You can tap at any time. The earlier the call, the more it pays.</li><li>The lights go out after the last turn. If you waited, use your memory.</li><li>From the third round, watch for tricks: swaps, a raccoon that turns back, or stalls that move in the dark.</li><li>Eight in a row gives you night vision.</li><li>Three times a night you pick a card.</li><li>No lives. A miss resets your streak.</li><li>Keyboard: 1 to 8.</li></ol></div>
-<div><h2>Market jobs</h2><ol id="jobs"></ol></div>
-<div><h2>Today's best</h2><ol id="top"></ol><p><a href="scores.html" target="_blank" rel="noopener">Open the score screen</a></p></div></aside></main>
+<aside><div><h2 data-t="How to play">How to play</h2><ol id="how"><li data-t="Raccoons are thieves. Cats are customers.">Raccoons are thieves. Cats are customers.</li><li data-t="You can tap at any time. The earlier the call, the more it pays.">You can tap at any time. The earlier the call, the more it pays.</li><li data-t="The lights go out after the last turn. If you waited, use your memory.">The lights go out after the last turn. If you waited, use your memory.</li><li data-t="From the third round, watch for tricks: swaps, a raccoon that turns back, or stalls that move in the dark.">From the third round, watch for tricks: swaps, a raccoon that turns back, or stalls that move in the dark.</li><li data-t="Eight in a row gives you night vision.">Eight in a row gives you night vision.</li><li data-t="Three times a night you pick a card.">Three times a night you pick a card.</li><li data-t="No lives. A miss resets your streak.">No lives. A miss resets your streak.</li><li data-t="Keyboard: 1 to 8.">Keyboard: 1 to 8.</li></ol></div>
+<div><h2 data-t="Market jobs">Market jobs</h2><ol id="jobs"></ol></div>
+<div><h2 data-t="Today's best">Today's best</h2><ol id="top"></ol><p><a href="scores.html" target="_blank" rel="noopener" data-t="Open the score screen">Open the score screen</a></p></div></aside></main>
 <script src="game.js"></script></body></html>

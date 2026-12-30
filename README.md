@@ -6,6 +6,8 @@ Raccoons run through the alleys towards eight food stalls. Tap the stall you thi
 
 Three times a night the clock stops and you pick one of three cards, so the cards and special rounds change from night to night. From the third round the raccoons also cheat: two runners swap places, one turns back at the last moment, one dresses as a cat, or the stalls change places in the dark. Night vision after eight in a row, ranks and twelve market jobs give a solo player something to chase.
 
+The first game starts with three short practice runs. The picture stops, the right stall is ringed, and nothing goes on until the player taps it. A wrong tap costs nothing, and the practice can be skipped. The game is in English and Chinese. It follows the browser's language, and a button at the top changes it.
+
 ## Run it
 
 There is nothing to install. Open `index.html` in a browser, or in WebStorm open `index.html` and pick a browser icon in the top right corner of the editor.
